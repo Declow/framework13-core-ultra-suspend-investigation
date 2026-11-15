@@ -1,6 +1,6 @@
 # Evidence collection and publication scope
 
-## Collection
+## Initial collection (November 13)
 
 All observations were collected on the configuration listed in the report.
 
@@ -38,17 +38,54 @@ reported no errors.
 
 ## What was not done
 
-- No `RD3C=2` test or other storage-policy override.
-- No direct GPIO change or forced PCI power-state change.
+- No replacement GPIO assignments or direct PCI power-register writes.
 - No BIOS flash or firmware-setting modification.
 - No NVMe feature, ASPM, or boot-parameter change.
-- No automatic module loading or persistent experimental installation.
+- No boot-time module loading or persistent experimental installation.
 - No claim that measured battery draw is entirely caused by the SSD/root port.
 - No independent multi-machine or alternate-SSD reproduction.
 
-A proposed ACPI helper was compiled locally for inspection, but never
-loaded. It and all executable artifacts are deliberately excluded from this
-findings repository.
+The initially proposed ACPI helper was not loaded. A separate, board-specific
+temporary helper was subsequently built and loaded for the November 14
+experiment described below. Executable artifacts remain outside this repository.
+
+## Follow-up collection (November 14–15)
+
+- A local capture service recorded pre/post snapshots around manually requested
+  sleep. A logind delay inhibitor allowed the pre-suspend snapshot to complete.
+  `CLOCK_BOOTTIME` minus `CLOCK_MONOTONIC` interval differences estimate suspended
+  time; `last_hw_sleep` and PMC deltas are separate hardware observations.
+- Temporary tracefs instances and kprobes captured PMC/MEI callback boundaries.
+  Member offsets came from running-kernel/module BTF. Register-map offsets were
+  cross-checked against the live driver before declaring readiness.
+- Later probes included all 14 latched requirement registers and latch-control
+  values on both PMCs. Debugfs latch selection affects the primary PMC; the
+  second PMC remained in C10 mode. Early resume is not a continuous in-sleep
+  measurement and cannot exclude an earlier hardware relatch.
+- The stock kernel was already installed. Matching headers were installed to
+  build the experimental module. The same OS installation and BIOS were used.
+- The RD3C helper checked exact DMI/BIOS, recorded ACPI values and GPIO packages,
+  loaded a temporary SSDT method, set only RP01.RD3C from 1 to 2, and verified
+  root/child `_S0W=4`. The SSD held the mounted running system. No GPIO
+  descriptors were substituted; this allowed firmware to use its existing
+  sequence and was not a validation of that sequence.
+- `pci_dev.current_state` was sampled at `pci_pm_resume_noirq` entry, before
+  that device's resume callback restored it. Value 4 is Linux's recorded
+  D3cold state, not a physical supply-voltage measurement.
+- A PM notifier restored RD3C after suspend. Service cleanup unloaded the module
+  and helper table. Recorded cleanup had no errors. The generic capture
+  `ready.json` still said "no power-policy changes" during this experiment:
+  that stale wording described the inner capture, not the wrapper's override.
+  The module log is the evidence for the actual policy change.
+- A separate capture changed `ltr_ignore_all_suspend` from Y to N immediately
+  before sleep, verified N in snapshots, and restored Y afterward.
+- The radio-disabled sleep used the existing monitor and a subsequent PMC read,
+  not a dedicated boundary capture. The user confirmed both radios were disabled
+  for sleep and re-enabled afterward; their disabled state was not instrumented.
+- All six dedicated captures completed and restored their diagnostic latch with
+  no reported cleanup errors. Boundary trace statistics reported no buffer overruns.
+
+See [FOLLOWUP.md](FOLLOWUP.md) for interpretations and limitations.
 
 ## Evidence formatting
 
@@ -59,6 +96,13 @@ findings repository.
   with `<pointer omitted>`; task/CPU columns and unrelated events are omitted.
   Trace-clock timestamps and function offsets are retained.
 - The report's battery and PMC tables transcribe relevant numeric readings.
+- `followup.txt` contains a numeric transcription of all six dedicated captures,
+  selected actual trace lines without task/CPU columns, and selected module
+  messages without hostname or raw kernel pointers. Mask/control summaries
+  are extracted field values, not complete original event lines.
+- The radio-test readings are transcribed from the monitor and the subsequent
+  read-only PMC query. Its cumulative counters are not represented as per-cycle
+  substate deltas.
 
 Full ACPI tables and journals remain outside this repository. This intentionally
 limits independent review of all firmware branches; the report's ACPI-flow

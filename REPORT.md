@@ -13,9 +13,13 @@ This report distinguishes:
 - **Interpreted:** the relationship between firmware policy and power-state
   choices, and the discrepancy with independently maintained board sources.
 - **Unproven:** the cause of all measured drain and the effect/safety of RTD3.
+  The follow-up establishes Linux-recorded D3cold after an override, but not
+  physical power removal, power savings, or general safety.
 
 Only one machine, one BIOS version, and the listed SSD configuration were
-tested. There is no controlled `RD3C=1` versus `RD3C=2` comparison.
+tested. The original November 13 findings below are supplemented by the
+[November 14–15 follow-up](FOLLOWUP.md), including a single-sleep `RD3C=2`
+comparison. This is not a repeated or randomized battery-power experiment.
 
 ## 2. System and topology
 
@@ -25,7 +29,7 @@ tested. There is no controlled `RD3C=1` versus `RD3C=2` comparison.
 | Board | FRANMECP02 A2 |
 | CPU | Intel Core Ultra 5 125H |
 | BIOS | Insyde 03.06, dated 2025-08-08 |
-| Kernel | Linux 7.2.15-1-omarchy |
+| Kernels | Linux 7.2.15-1-omarchy; follow-up also tested 7.2.11-arch1-1 |
 | SSD | Micron 2200S, MTFDHBA256TCK-1AS1AABHA |
 | SSD firmware | HPS0V23 |
 | SSD PCI address | `0000:a9:00.0` |
@@ -187,7 +191,11 @@ of the installed Insyde BIOS or every board revision. This is a discrepancy
 for maintainers to review, not proof of damage, an intentionally disabled
 feature, or a safe replacement pin assignment.
 
-Consequently, no `RD3C` override was loaded and no GPIO was changed.
+At the November 13 investigation stage, no `RD3C` override was loaded and no
+GPIO was changed. On November 14, a user-authorized temporary `RD3C=2` test
+was performed using the existing firmware packages. Linux recorded D3cold,
+but S0i2.2 remained absent. The discrepancy above remains unresolved; the
+successful resume does not validate the GPIO mapping. See [follow-up](FOLLOWUP.md).
 
 ## 7. Other observations
 
@@ -230,6 +238,9 @@ demonstrated failure on this SSD.
 6. What additional measurement could establish whether this policy limits
    deeper sleep or materially contributes to the observed battery drain?
 7. Is there a supported setting or board-specific fix for this configuration?
+8. Is S0i2.2 expected on this board/BIOS, and how should latched requirements
+   be interpreted when even S0i2.1 prerequisites appear unmet despite measured
+   S0i2.1 residency?
 
 ## 10. References
 

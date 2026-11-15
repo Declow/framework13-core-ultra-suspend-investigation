@@ -1,0 +1,80 @@
+# Sanitized follow-up evidence, 2026-11-14 through 2026-11-15.
+# Capture IDs identify local directories; raw snapshots/journals remain private.
+# Numeric table transcribed from before/after JSON. All counters below are us.
+# Every capture's before/after boot IDs matched.
+#
+# capture, kernel, hardware_sleep_us, pmc0_S0i2.1_delta_us, pmc1_S0i2.1_delta_us, pmc0_S0i2.2_delta_us, pmc1_S0i2.2_delta_us
+baseline-20261114-081817, 7.2.15-1-omarchy, 126804360, 126787067, 126785541, 0, 0
+pmc-mei-boundary-20261114-084339, 7.2.15-1-omarchy, 155013078, 154989776, 154990142, 0, 0
+s0i21-latch-20261114-211247, 7.2.15-1-omarchy, 142298238, 142279115, 142277437, 0, 0
+stock-kernel-s0i21-20261114-212237, 7.2.11-arch1-1, 127442664, 127445775, 127444006, 0, 0
+rd3c2-experiment-20261114-213349, 7.2.11-arch1-1, 124361554, 124334409, 124339564, 0, 0
+ltr-ignore-N-20261115-192840, 7.2.11-arch1-1, 209338336, 209320890, 209320677, 0, 0
+
+# S0i2.0 deltas were zero except s0i21-latch-20261114-211247:
+pmc0_S0i2.0_delta_us=7808
+pmc1_S0i2.0_delta_us=7839
+
+# All six cleanup.json files:
+completed=true
+original_latch=c10
+current_latch=[c10] S0i2.0 S0i2.1 S0i2.2 clear
+errors=[]
+
+# Selected RD3C module messages (host, journal timestamp and pointers omitted).
+fw13_rd3c_test: \_SB.PC00.RP01.RD3C=0x1 (expected 0x1)
+fw13_rd3c_test: \_SB.PC00.RP01._S0W=0x0 (expected 0x0)
+fw13_rd3c_test: \_SB.PC00.RP01.PXSX._S0W=0x3 (expected 0x3)
+fw13_rd3c_test: \_SB.PC00.RP01.RSTG matches recorded package: yes
+fw13_rd3c_test: \_SB.PC00.RP01.PWRG matches recorded package: yes
+fw13_rd3c_test: \_SB.PC00.RP01.RD3C=0x2 (expected 0x2)
+fw13_rd3c_test: \_SB.PC00.RP01._S0W=0x4 (expected 0x4)
+fw13_rd3c_test: \_SB.PC00.RP01.PXSX._S0W=0x4 (expected 0x4)
+fw13_rd3c_test: EXPERIMENT ACTIVE: RD3C=2; original firmware GPIO sequence UNVALIDATED
+
+# Actual selected trace event text; task/CPU columns omitted.
+# state is pci_dev.current_state at pci_pm_resume_noirq entry.
+# bus=0, devfn=e0 identifies 00:1c.0; bus=a9, devfn=0 identifies a9:00.0.
+705.206930: pci_resume_noirq: (pci_pm_resume_noirq+0x4/0x1f0) bus=0x0 devfn=0xe0 state=4
+705.503488: pci_resume_noirq: (pci_pm_resume_noirq+0x4/0x1f0) bus=0xa9 devfn=0x0 state=4
+
+# Selected subsequent module messages:
+fw13_rd3c_test: \_SB.PC00.RP01.RD3C=0x1 (expected 0x1)
+fw13_rd3c_test: Original RD3C restored after experiment
+# rtd3-result.json:
+capture_returncode=0
+module_still_loaded=false
+errors=[]
+
+# Extracted resume_enter fields, not complete event lines.
+# s0i21-latch-20261114-211247:
+latch_control0=0x80000002 latch_control1=0x0
+latched_clk0=0x310431c0 latched_signal0=0x3d87b8fc
+latched_clk1=0x1200f1ec latched_signal1=0x3faffa7d
+# These four clock/signal values also match the previous C10 boundary capture.
+# stock-kernel-s0i21-20261114-212237:
+ignore0=0x3ffffbf ignore1=0xfdffff
+southb0=0x88418841 me0=0x8ff08ff
+# ltr-ignore-N-20261115-192840:
+ignore0=0x8 ignore1=0x0
+southb0=0x88418841 me0=0x8ff08ff
+# LTR-policy capture before.json and after.json both recorded:
+ltr_ignore_all_suspend=N
+# Its cleanup.json:
+original_ltr_ignore_all_suspend=Y
+current_ltr_ignore_all_suspend=Y
+
+# Radio-disabled test: user-reported condition, not boundary-instrumented.
+# Monitor events 2026-11-15 19:34:43 -> 19:39:46 (local time):
+duration_seconds=303
+s0ix_system_residency_before_us=264196535
+s0ix_system_residency_after_us=562487007
+s0ix_system_delta_us=298290472
+# Subsequent read-only query (cumulative substate counters, NOT deltas):
+pmc0_S0i2.0_us=198097
+pmc0_S0i2.1_us=566900541
+pmc0_S0i2.2_us=0
+pmc1_S0i2.0_us=198067
+pmc1_S0i2.1_us=566706531
+pmc1_S0i2.2_us=0
+last_hw_sleep_us=298294026
