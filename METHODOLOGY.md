@@ -36,11 +36,12 @@ Temporary trace instances, function probes, diagnostic latch settings, and
 dynamic-debug settings were cleaned up. The focused capture's cleanup
 reported no errors.
 
-## What was not done
+## What was not done in the November work
 
 - No replacement GPIO assignments or direct PCI power-register writes.
 - No BIOS flash or firmware-setting modification.
-- No NVMe feature, ASPM, or boot-parameter change.
+- No NVMe feature, ASPM, or boot-parameter change. (The December 30 follow-up
+  later added `nvme.noacpi=1`.)
 - No boot-time module loading or persistent experimental installation.
 - No claim that measured battery draw is entirely caused by the SSD/root port.
 - No independent multi-machine or alternate-SSD reproduction.
@@ -87,6 +88,36 @@ experiment described below. Executable artifacts remain outside this repository.
 
 See [FOLLOWUP.md](FOLLOWUP.md) for interpretations and limitations.
 
+## December 30 follow-up
+
+- The active logind drop-in for battery lid close was changed from `poweroff`
+  to `suspend`. The old drop-in was backed up under a non-`.conf` name, the
+  new drop-in was installed, and `systemd-logind` was reloaded. The effective
+  `HandleLidSwitch` was checked with `systemd-analyze cat-config`.
+- `nvme.noacpi=1` was appended to the default `KERNEL_CMDLINE` in
+  `/etc/default/limine`; the previous file was backed up. `limine-update`
+  rebuilt both installed kernel images (7.3.10-6-omarchy and 7.3.6-arch1-2)
+  and updated the Limine entries. The machine was rebooted.
+- The measurements ran on kernel `7.3.6-arch1-2` with Omarchy 4.6.3-1. The
+  booted command line contained `nvme.noacpi=1`, and
+  `/sys/module/nvme/parameters/noacpi` reported `Y`. The journal from the
+  preceding default boot contained the `platform quirk: setting simple
+  suspend` line; a `journalctl -k -b` search on the rebooted boot returned no
+  match.
+- Drain values came from the existing Omarchy sleep-stat hook and its history
+  file, not from new instrumentation. The hook derives duration from
+  `CLOCK_BOOTTIME`, battery energy from energy/charge counters, and `s0ix_pct`
+  from hardware residency counters. It reports rate columns only for sleeps of
+  at least 300 seconds.
+- Two post-change battery rows (946 s and 1849 s) were used. A six-second row
+  was excluded as too short for a rate. The roughly 3.9%/h pre-change baseline
+  is a user observation; no matching long battery row was retained in the
+  history file. No PMC substate counters were captured during these two
+  sleeps, so the 100% S0ix figure does not identify `S0i2.1` versus `S0i2.2`.
+- No BIOS update, SSD firmware update, SSD swap, alternate-machine test, or
+  direct power-rail measurement was performed for this follow-up. The
+  `nvme.noacpi=1` setting remains active.
+
 ## Evidence formatting
 
 - `acpi-probe.txt` preserves the selected ACPI probe output without host details.
@@ -103,6 +134,10 @@ See [FOLLOWUP.md](FOLLOWUP.md) for interpretations and limitations.
 - The radio-test readings are transcribed from the monitor and the subsequent
   read-only PMC query. Its cumulative counters are not represented as per-cycle
   substate deltas.
+- `nvme-noacpi.txt` contains sanitized command-line/module facts, selected
+  journal lines, link-state values, the relevant sleep-history rows, and
+  derived rate checks. It omits the full kernel command line, which contains
+  filesystem identifiers, and contains no host or user names.
 
 Full ACPI tables and journals remain outside this repository. This intentionally
 limits independent review of all firmware branches; the report's ACPI-flow

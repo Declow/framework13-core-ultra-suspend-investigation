@@ -1,6 +1,11 @@
 # Follow-up: November 14–15, 2026
 
-## Current conclusion
+> **December 30 update:** A later test added `nvme.noacpi=1` and measured
+> 0.5 W / 0.8% per hour with 100% overall S0ix. See
+> [NVME_NOACPI.md](NVME_NOACPI.md). That test did not re-measure `S0i2.2`;
+> the November conclusion below describes the state before it.
+
+## November conclusion
 
 **The machine reliably reaches S0i2.1, but the cause of missing S0i2.2 remains
 unidentified.** None of the individual comparisons below enabled S0i2.2.

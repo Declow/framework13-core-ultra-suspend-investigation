@@ -3,8 +3,13 @@
 ## 1. Scope and evidence levels
 
 The initial goal was to restore lid-close suspend rather than hibernate and
-investigate sleep battery consumption. Lid-close suspend was restored; the
-underlying power-consumption question remains unresolved.
+investigate sleep battery consumption. A later logind drop-in had returned
+battery lid-close to power off; suspend was restored again on 2026-12-30.
+The same December follow-up added `nvme.noacpi=1`, which reduced measured
+battery sleep drain to approximately 0.5 W / 0.8% per hour with 100% S0ix in
+two sleeps. See [NVME_NOACPI.md](NVME_NOACPI.md). That is a workaround on this
+machine; the firmware/driver root cause and the earlier S0i2.2 question remain
+open.
 
 This report distinguishes:
 
@@ -13,13 +18,15 @@ This report distinguishes:
 - **Interpreted:** the relationship between firmware policy and power-state
   choices, and the discrepancy with independently maintained board sources.
 - **Unproven:** the cause of all measured drain and the effect/safety of RTD3.
-  The follow-up establishes Linux-recorded D3cold after an override, but not
-  physical power removal, power savings, or general safety.
+  The November follow-up establishes Linux-recorded D3cold after an override,
+  but not physical power removal, power savings, or general safety. The
+  December result establishes a workaround, not a firmware defect.
 
 Only one machine, one BIOS version, and the listed SSD configuration were
 tested. The original November 13 findings below are supplemented by the
 [November 14–15 follow-up](FOLLOWUP.md), including a single-sleep `RD3C=2`
-comparison. This is not a repeated or randomized battery-power experiment.
+comparison, and the [December 30 NVMe follow-up](NVME_NOACPI.md). These are not
+randomized battery-power experiments.
 
 ## 2. System and topology
 
@@ -29,7 +36,7 @@ comparison. This is not a repeated or randomized battery-power experiment.
 | Board | FRANMECP02 A2 |
 | CPU | Intel Core Ultra 5 125H |
 | BIOS | Insyde 03.06, dated 2025-08-08 |
-| Kernels | Linux 7.2.15-1-omarchy; follow-up also tested 7.2.11-arch1-1 |
+| Kernels | Linux 7.3.6-arch1-2 (December); 7.2.15-1-omarchy; 7.2.11-arch1-1 |
 | SSD | Micron 2200S, MTFDHBA256TCK-1AS1AABHA |
 | SSD firmware | HPS0V23 |
 | SSD PCI address | `0000:a9:00.0` |
@@ -60,8 +67,28 @@ Important limitations:
 - No experiment isolated the SSD's or root port's individual consumption.
 - Controlled tests had no unexpected full-system wakeups.
 
-PMC counters repeatedly accumulated `S0i2.1` residency, with `S0i2.2` remaining
-zero. In the focused decision capture, the relevant raw counter values were:
+### December 30 measurement after `nvme.noacpi=1`
+
+The Omarchy sleep hook recorded these two `s2idle` sleeps on battery after the
+flag was enabled and the machine rebooted. The user-reported drain before the
+flag was approximately 3.9% per hour; no matching long battery row from before
+the change was retained in the hook history.
+
+| Sleep ended (CET) | Duration | Battery drop | Energy | Drain rate | Average power | S0ix |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2026-12-30 22:15:39 | 946 s | 0.2% | 0.12 Wh | 0.8%/h | 0.5 W | 100% |
+| 2026-12-30 23:00:15 | 1849 s | 0.4% | 0.25 Wh | 0.8%/h | 0.5 W | 100% |
+
+The hook derives these from wall time and battery energy, so interval averages
+still include awake transitions. `s0ix_pct` is overall S0ix residency and does
+not distinguish `S0i2.1` from `S0i2.2`. No PMC substate counters were captured
+for these December sleeps. See [NVME_NOACPI.md](NVME_NOACPI.md) for the full
+follow-up, [evidence/nvme-noacpi.txt](evidence/nvme-noacpi.txt) for the rows,
+and the limitations below.
+
+PMC counters in the November tests repeatedly accumulated `S0i2.1` residency,
+with `S0i2.2` remaining zero. In the focused decision capture, the relevant raw
+counter values were:
 
 | Counter | Before | After | Difference |
 | --- | ---: | ---: | ---: |
@@ -92,7 +119,11 @@ For the SSD root port, both `acpi_pm_device_sleep_state()` and
 The callback completed with `err=0`.
 
 This establishes that **ACPI policy selects D0**, rather than demonstrating
-that the NVMe suspend callback failed.
+that the NVMe suspend callback failed. The December `nvme.noacpi=1` workaround
+does not change this ACPI policy; it changes the NVMe driver's suspend path.
+The December result therefore shows that root-port D0 selection alone is not
+sufficient to produce the earlier high drain, although the root port's actual
+link state was not re-traced during those sleeps.
 
 However:
 
@@ -125,7 +156,11 @@ RP01.PRMV = 0
 ```
 
 This matches the trace: D0 for the root port and D3hot for its storage child.
-There is no vendor explanation here establishing why this policy was chosen.
+On a boot without `nvme.noacpi=1`, the storage child's `StorageD3Enable`
+advertisement caused Linux to log `platform quirk: setting simple suspend`.
+With the flag, that message is absent and the December follow-up measured low
+drain while the ACPI policy itself was unchanged. There is no vendor
+explanation here establishing why this policy was chosen.
 
 ## 6. GPIO mismatch found during enablement checks
 
@@ -196,14 +231,18 @@ GPIO was changed. On November 14, a user-authorized temporary `RD3C=2` test
 was performed using the existing firmware packages. Linux recorded D3cold,
 but S0i2.2 remained absent. The discrepancy above remains unresolved; the
 successful resume does not validate the GPIO mapping. See [follow-up](FOLLOWUP.md).
+The December `nvme.noacpi=1` workaround does not use or validate this GPIO
+path; the mismatch remains open.
 
 ## 7. Other observations
 
 - SSD APST was supported and enabled. Its configured table selected PS3
   after 100 ms, then PS4 from PS3 after 2000 ms. PS4 advertises 0.005 W
   maximum; this is not a measurement of drive power during suspend.
-- The NVMe boot log reported the platform quirk selecting simple suspend.
-- No PCI suspend callback failed in the captures.
+- On the default boot, the NVMe log reported the platform quirk selecting
+  simple suspend. With `nvme.noacpi=1`, that message was absent and the driver
+  used its host-managed suspend path instead.
+- No PCI suspend callback failed in the November captures.
 - `spd5118` devices returned `-6` during resume; this did not prevent
   the observed low-power sleep residency.
 - Earlier NVMe timeouts/controller reset followed a hibernate resume.
@@ -242,7 +281,30 @@ demonstrated failure on this SSD.
    be interpreted when even S0i2.1 prerequisites appear unmet despite measured
    S0i2.1 residency?
 
-## 10. References
+## 10. December 30 NVMe follow-up
+
+The 2026-12-30 follow-up changed the kernel command line to include
+`nvme.noacpi=1` and restored lid-close suspend. The flag suppresses the
+`StorageD3Enable` quirk: the boot log no longer reports `platform quirk:
+setting simple suspend`, and the NVMe driver uses its host-managed suspend
+path rather than D3hot "simple suspend".
+
+Two battery `s2idle` sleeps measured 0.5 W / 0.8% per hour with 100% S0ix
+(946 s and 1849 s). The user-reported pre-change drain was about 3.9% per
+hour, but no matching long battery row was retained in the hook history. See
+[NVME_NOACPI.md](NVME_NOACPI.md) and
+[evidence/nvme-noacpi.txt](evidence/nvme-noacpi.txt).
+
+This is a demonstrated workaround on this machine, not a firmware root-cause
+fix or a general recommendation. The ACPI root-port policy was not changed,
+which shows that root-port D0 selection alone does not explain the earlier
+high drain. The follow-up did not re-measure `S0i2.2`, did not validate the
+RTD3 GPIO sequence, and did not test another SSD, BIOS, or machine. The most
+appropriate upstream report for the firmware/ACPI interaction is Framework's
+firmware issue tracker; a Linux NVMe DMI quirk is the fallback if firmware
+will not change.
+
+## 11. References
 
 External source snapshots are pinned where possible:
 
