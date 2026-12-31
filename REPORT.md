@@ -6,10 +6,10 @@ The initial goal was to restore lid-close suspend rather than hibernate and
 investigate sleep battery consumption. A later logind drop-in had returned
 battery lid-close to power off; suspend was restored again on 2026-12-30.
 The same December follow-up added `nvme.noacpi=1`, which reduced measured
-battery sleep drain to approximately 0.5 W / 0.8% per hour with 100% S0ix in
-two sleeps. See [NVME_NOACPI.md](NVME_NOACPI.md). That is a workaround on this
-machine; the firmware/driver root cause and the earlier S0i2.2 question remain
-open.
+battery sleep drain to approximately 0.4–0.5 W / 0.7–0.8% per hour with 100%
+S0ix across three sleeps, including a 9 h 16 min overnight sleep. See
+[NVME_NOACPI.md](NVME_NOACPI.md). That is a workaround on this machine; the
+firmware/driver root cause and the earlier S0i2.2 question remain open.
 
 This report distinguishes:
 
@@ -67,17 +67,19 @@ Important limitations:
 - No experiment isolated the SSD's or root port's individual consumption.
 - Controlled tests had no unexpected full-system wakeups.
 
-### December 30 measurement after `nvme.noacpi=1`
+### December 30–31 measurements after `nvme.noacpi=1`
 
-The Omarchy sleep hook recorded these two `s2idle` sleeps on battery after the
-flag was enabled and the machine rebooted. The user-reported drain before the
-flag was approximately 3.9% per hour; no matching long battery row from before
-the change was retained in the hook history.
+The Omarchy sleep hook recorded these three `s2idle` sleeps on battery in the
+same boot after the flag was enabled and the machine rebooted. The
+user-reported drain before the flag was approximately 3.9% per hour; no
+matching long battery row from before the change was retained in the hook
+history.
 
 | Sleep ended (CET) | Duration | Battery drop | Energy | Drain rate | Average power | S0ix |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | 2026-12-30 22:15:39 | 946 s | 0.2% | 0.12 Wh | 0.8%/h | 0.5 W | 100% |
 | 2026-12-30 23:00:15 | 1849 s | 0.4% | 0.25 Wh | 0.8%/h | 0.5 W | 100% |
+| 2026-12-31 08:28:19 | 33,360 s (9 h 16 min) | 6.4% | 3.79 Wh | 0.7%/h | 0.4 W | 100% |
 
 The hook derives these from wall time and battery energy, so interval averages
 still include awake transitions. `s0ix_pct` is overall S0ix residency and does
@@ -281,7 +283,7 @@ demonstrated failure on this SSD.
    be interpreted when even S0i2.1 prerequisites appear unmet despite measured
    S0i2.1 residency?
 
-## 10. December 30 NVMe follow-up
+## 10. December 30–31 NVMe follow-up
 
 The 2026-12-30 follow-up changed the kernel command line to include
 `nvme.noacpi=1` and restored lid-close suspend. The flag suppresses the
@@ -289,10 +291,11 @@ The 2026-12-30 follow-up changed the kernel command line to include
 setting simple suspend`, and the NVMe driver uses its host-managed suspend
 path rather than D3hot "simple suspend".
 
-Two battery `s2idle` sleeps measured 0.5 W / 0.8% per hour with 100% S0ix
-(946 s and 1849 s). The user-reported pre-change drain was about 3.9% per
-hour, but no matching long battery row was retained in the hook history. See
-[NVME_NOACPI.md](NVME_NOACPI.md) and
+Three battery `s2idle` sleeps in the same post-change boot measured
+0.4–0.5 W / 0.7–0.8% per hour with 100% S0ix (946 s, 1849 s, and a 33,360 s
+/ 9 h 16 min overnight sleep at 0.4 W / 0.7% per hour). The user-reported
+pre-change drain was about 3.9% per hour, but no matching long battery row
+was retained in the hook history. See [NVME_NOACPI.md](NVME_NOACPI.md) and
 [evidence/nvme-noacpi.txt](evidence/nvme-noacpi.txt).
 
 This is a demonstrated workaround on this machine, not a firmware root-cause

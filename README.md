@@ -3,23 +3,25 @@
 Investigation of `s2idle` battery drain on a Framework Laptop 13 (Intel Core
 Ultra Series 1), BIOS 03.06.
 
-**Status (2026-12-30): a demonstrated workaround on this machine.**
+**Status (2026-12-31): a demonstrated workaround on this machine.**
 `nvme.noacpi=1` removes the firmware `StorageD3Enable` "simple suspend" path
-and reduced measured battery sleep drain to approximately **0.5 W / 0.8% per
-hour with 100% S0ix residency** across two sleeps. This is a workaround, not a
-firmware root-cause fix; the earlier S0i2.2 and RTD3/GPIO questions remain open.
+and reduced measured battery sleep drain to approximately **0.4–0.5 W / 0.7–0.8%
+per hour with 100% S0ix residency** across three sleeps, including a 9 h 16 min
+overnight sleep at 0.4 W / 0.7% per hour. This is a workaround, not a firmware
+root-cause fix; the earlier S0i2.2 and RTD3/GPIO questions remain open.
 
 The original November investigation measured approximately **1.5 W
 interval-average battery drain** and did not test `nvme.noacpi=1`. The December
-follow-up is documented in [NVME_NOACPI.md](NVME_NOACPI.md).
+30–31 follow-up is documented in [NVME_NOACPI.md](NVME_NOACPI.md).
 
 ## Main findings
 
 1. **`nvme.noacpi=1` removes the high-drain "simple suspend" path here.** The
    default boot logs `nvme 0000:a9:00.0: platform quirk: setting simple suspend`;
-   with the flag that message is absent. Two battery sleeps measured 0.5 W /
-   0.8% per hour with 100% S0ix. User-reported drain before the flag was about
-   3.9% per hour. See [NVME_NOACPI.md](NVME_NOACPI.md).
+   with the flag that message is absent. Three battery sleeps measured
+   0.4–0.5 W / 0.7–0.8% per hour with 100% S0ix; the 9 h 16 min overnight
+   sleep measured 0.4 W / 0.7% per hour. User-reported drain before the flag
+   was about 3.9% per hour. See [NVME_NOACPI.md](NVME_NOACPI.md).
 2. **The system enters hardware low-power sleep.** November controlled tests
    recorded approximately 99.8% hardware sleep residency without unexpected
    full wakeups. `S0i2.1` accumulates residency; `S0i2.2` remains zero. The
@@ -43,16 +45,17 @@ follow-up is documented in [NVME_NOACPI.md](NVME_NOACPI.md).
 **Still not established:** why the `StorageD3Enable`/D3hot path drains so much
 on this combination, why S0i2.2 remains absent, or whether the workaround is
 equally effective and safe on other units, BIOS versions, or SSDs. The December
-results are two sleeps on one machine with a user-reported pre-change drain
-baseline, not a randomized battery-power experiment. This is not evidence of
-an SSD hardware defect or proof of a confirmed vendor bug.
+results are three sleeps in one post-change boot on one machine, with a
+user-reported pre-change drain baseline, not a randomized battery-power
+experiment. This is not evidence of an SSD hardware defect or proof of a
+confirmed vendor bug.
 
 ## Contents
 
 - [Detailed report](REPORT.md): hardware, measurements, firmware logic, GPIO
   analysis, limitations, and questions for firmware maintainers.
-- [December 30 follow-up](NVME_NOACPI.md): `nvme.noacpi=1` changes, measurements,
-  evidence limitations, and relationship to the earlier findings.
+- [December 30–31 follow-up](NVME_NOACPI.md): `nvme.noacpi=1` changes,
+  measurements, evidence limitations, and relationship to the earlier findings.
 - [December evidence](evidence/nvme-noacpi.txt): sanitized sleep rows, kernel
   log observations, and effective configuration values.
 - [November 14–15 follow-up](FOLLOWUP.md): kernel comparison, latch interpretation,
@@ -76,7 +79,7 @@ an SSD hardware defect or proof of a confirmed vendor bug.
 | Kernels tested | 7.3.6-arch1-2 (December); 7.2.15-1-omarchy; 7.2.11-arch1-1 |
 | SSD | Micron 2200S, MTFDHBA256TCK-1AS1AABHA, firmware HPS0V23 |
 | Sleep mode | `s2idle`; no `deep` option exposed |
-| Investigation dates | 2026-11-13 through 2026-11-15; follow-up 2026-12-30 |
+| Investigation dates | 2026-11-13 through 2026-11-15; follow-up 2026-12-30 through 2026-12-31 |
 
 ## Safety and scope
 

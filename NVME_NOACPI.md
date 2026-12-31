@@ -1,16 +1,18 @@
-# December 30, 2026: `nvme.noacpi=1` follow-up
+# December 30–31, 2026: `nvme.noacpi=1` follow-up
 
 ## Summary
 
 On 2026-12-30, lid-close suspend was restored and the kernel command line was
 changed to include `nvme.noacpi=1`. With that flag, the kernel no longer logs
-the `StorageD3Enable` "simple suspend" quirk, and two battery sleeps recorded:
+the `StorageD3Enable` "simple suspend" quirk. Three battery sleeps recorded
+(two short and one 9 h 16 min overnight):
 
-- approximately **0.5 W** average drain,
-- **0.8% per hour**, and
+- approximately **0.4–0.5 W** average drain,
+- **0.7–0.8% per hour**, and
 - **100% S0ix residency**.
 
-The user-reported drain before the flag was approximately **3.9% per hour**.
+The overnight sleep measured 0.4 W / 0.7% per hour. The user-reported drain
+before the flag was approximately **3.9% per hour**.
 The flag is therefore a demonstrated workaround on this machine. It does not
 identify whether the underlying fault is in Framework's ACPI/root-port policy,
 the Micron 2200S D3hot behavior, or Linux's handling of the combination.
@@ -45,21 +47,25 @@ The default boot without the flag had logged that exact quirk message.
 ## Measurements
 
 The values below come from the Omarchy sleep hook in
-`/var/lib/omarchy/sleep-history.tsv`. Both rows are `s2idle`, on battery
-(`ac_plugged=0`), with the lid closed. The hook records wall duration from
+`/var/lib/omarchy/sleep-history.tsv`. All three rows are `s2idle`, on battery
+(`ac_plugged=0`), with the lid closed, and occurred in the same boot after the
+flag was enabled and the machine rebooted. The hook records wall duration from
 `CLOCK_BOOTTIME`, battery energy change, and S0ix residency.
 
 | Sleep ended (CET) | Duration | Battery drop | Energy | Drain rate | Average power | S0ix |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | 2026-12-30 22:15:39 | 946 s | 0.2% | 0.12 Wh | 0.8%/h | 0.5 W | 100% |
 | 2026-12-30 23:00:15 | 1849 s | 0.4% | 0.25 Wh | 0.8%/h | 0.5 W | 100% |
+| 2026-12-31 08:28:19 | 33,360 s (9 h 16 min) | 6.4% | 3.79 Wh | 0.7%/h | 0.4 W | 100% |
 
 Check: `0.12 Wh / (946 / 3600 h) = 0.46 W` and
 `0.25 Wh / (1849 / 3600 h) = 0.49 W`, both reported to one decimal place as
-0.5 W. The percentage rates similarly calculate to 0.76 and 0.78%/h and are
-reported as 0.8%/h.
+0.5 W. `3.79 Wh / (33360 / 3600 h) = 0.41 W`, reported as 0.4 W. The
+percentage rates similarly calculate to 0.76, 0.78, and 0.69%/h, reported as
+0.8%, 0.8%, and 0.7%/h. The overnight sleep ran from 23:12:19 on December 30
+to 08:28:19 on December 31, and was consistent with the two short sleeps.
 
-A six-second `s2idle` row (S0ix 58%) was also recorded before these two sleeps.
+A six-second `s2idle` row (S0ix 58%) was also recorded before these sleeps.
 It is excluded from the table because its duration is too short to produce a
 meaningful power rate.
 
@@ -87,8 +93,8 @@ values.
 1. On this configuration, removing the firmware `StorageD3Enable` "simple
    suspend" path changes sleep behavior. With the default path, the kernel
    applied `NVME_QUIRK_SIMPLE_SUSPEND` and the user observed about 3.9%/h drain.
-   With `nvme.noacpi=1`, the quirk message was absent and drain was 0.8%/h with
-   100% S0ix in two sleeps.
+   With `nvme.noacpi=1`, the quirk message was absent and drain was 0.7–0.8%/h
+   with 100% S0ix across three sleeps, including the overnight sleep.
 2. The earlier ACPI root-port D0 policy is not, by itself, sufficient to
    produce the observed high drain. The root-port `_S0W` policy is unchanged by
    `nvme.noacpi=1`; the flag changes the NVMe driver's suspend path while the
@@ -105,9 +111,11 @@ values.
    overall S0ix residency; it does not distinguish `S0i2.1` from `S0i2.2`. The
    earlier observation that `S0i2.2` increments were zero was not re-measured
    here.
-3. It is not a long-duration, randomized, or multi-device experiment. The two
-   sleeps are consistent, but the pre-change baseline is user-reported, and
-   battery and residency interval averages include awake transitions.
+3. It is not a randomized or multi-device experiment, and all three sleeps
+   occurred in the same post-change boot. The 9 h 16 min overnight sleep is
+   consistent with the shorter tests, but the pre-change baseline is
+   user-reported, and battery and residency interval averages include awake
+   transitions.
 4. It does not establish that `nvme.noacpi=1` is safe or beneficial on other
    Framework 13 models, BIOS versions, SSDs, or firmware versions. The same
    flag made a Framework Laptop 12 case worse when firmware kept the root port
@@ -128,8 +136,8 @@ that path is inefficient or confirm a firmware defect.
 
 - Keep `nvme.noacpi=1` as the current workaround, pending a firmware or kernel
   fix.
-- Confirm with a longer sleep and with a second boot before treating the result
-  as stable across time.
+- The 9 h 16 min overnight sleep is consistent with the shorter tests; recheck
+  after a second post-change boot and after any kernel or firmware update.
 - If reporting upstream, the primary venue is Framework's firmware issue
   tracker: the ACPI `StorageD3Enable` advertisement and supported SSD/firmware
   combination are under Framework's control. A Linux NVMe quirk is a possible

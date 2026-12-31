@@ -40,8 +40,8 @@ reported no errors.
 
 - No replacement GPIO assignments or direct PCI power-register writes.
 - No BIOS flash or firmware-setting modification.
-- No NVMe feature, ASPM, or boot-parameter change. (The December 30 follow-up
-  later added `nvme.noacpi=1`.)
+- No NVMe feature, ASPM, or boot-parameter change. (The December 30–31
+  follow-up later added `nvme.noacpi=1`.)
 - No boot-time module loading or persistent experimental installation.
 - No claim that measured battery draw is entirely caused by the SSD/root port.
 - No independent multi-machine or alternate-SSD reproduction.
@@ -88,7 +88,7 @@ experiment described below. Executable artifacts remain outside this repository.
 
 See [FOLLOWUP.md](FOLLOWUP.md) for interpretations and limitations.
 
-## December 30 follow-up
+## December 30–31 follow-up
 
 - The active logind drop-in for battery lid close was changed from `poweroff`
   to `suspend`. The old drop-in was backed up under a non-`.conf` name, the
@@ -109,10 +109,12 @@ See [FOLLOWUP.md](FOLLOWUP.md) for interpretations and limitations.
   `CLOCK_BOOTTIME`, battery energy from energy/charge counters, and `s0ix_pct`
   from hardware residency counters. It reports rate columns only for sleeps of
   at least 300 seconds.
-- Two post-change battery rows (946 s and 1849 s) were used. A six-second row
+- Three post-change battery rows (946 s, 1849 s, and 33,360 s / 9 h 16 min)
+  were used. They occurred in the same boot after the flag was enabled and the
+  machine rebooted; a second post-change boot was not tested. A six-second row
   was excluded as too short for a rate. The roughly 3.9%/h pre-change baseline
   is a user observation; no matching long battery row was retained in the
-  history file. No PMC substate counters were captured during these two
+  history file. No PMC substate counters were captured during these three
   sleeps, so the 100% S0ix figure does not identify `S0i2.1` versus `S0i2.2`.
 - No BIOS update, SSD firmware update, SSD swap, alternate-machine test, or
   direct power-rail measurement was performed for this follow-up. The
